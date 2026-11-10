@@ -42,6 +42,12 @@
             android:persistent="false"
             lineage:requiresConfig="@*lineageos.platform:bool/config_deviceSupportsWirelessCharging" />
 
+        <Preference
+            android:key="charging_complete_sound"
+            android:title="@string/charging_complete_sound_title"
+            android:dependency="charging_sounds_enabled"
+            android:persistent="false" />
+
     </PreferenceCategory>
 
 </PreferenceScreen>

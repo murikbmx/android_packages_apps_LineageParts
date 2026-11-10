@@ -26,6 +26,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.preference.Preference;
 
+import lineageos.health.HealthInterface;
+import lineageos.providers.LineageSettings;
+
 import org.lineageos.lineageparts.R;
 import org.lineageos.lineageparts.SettingsPreferenceFragment;
 import org.lineageos.lineageparts.search.BaseSearchIndexProvider;
@@ -40,6 +43,10 @@ public class ChargingSoundsSettings
     private static final String KEY_CHARGING_VIBRATION_ENABLED = "charging_vibration_enabled";
     private static final String KEY_WIRED_CHARGING_SOUNDS = "charging_sounds";
     private static final String KEY_WIRELESS_CHARGING_SOUNDS = "wireless_charging_sounds";
+    private static final String KEY_CHARGING_COMPLETE_SOUND = "charging_complete_sound";
+
+    // Settings.Global key read by the framework (PowerManagerService/Notifier)
+    private static final String CHARGING_COMPLETE_SOUND = "charging_complete_sound";
 
     // Used for power notification uri string if set to silent
     private static final String RINGTONE_SILENT_URI_STRING = "silent";
@@ -52,9 +59,16 @@ public class ChargingSoundsSettings
     // Request code for charging notification ringtone picker
     private static final int REQUEST_CODE_WIRED_CHARGING_SOUND = 1;
     private static final int REQUEST_CODE_WIRELESS_CHARGING_SOUND = 2;
+    private static final int REQUEST_CODE_CHARGING_COMPLETE_SOUND = 3;
+
+    private static final int TYPE_WIRED = 0;
+    private static final int TYPE_WIRELESS = 1;
+    private static final int TYPE_COMPLETE = 2;
 
     private Preference mWiredChargingSounds;
     private Preference mWirelessChargingSounds;
+    private Preference mChargingCompleteSound;
+    private String mChargingCompleteToneTitle;
 
     private Uri mDefaultWiredChargingSoundUri;
     private Uri mDefaultWirelessChargingSoundUri;
@@ -76,7 +90,7 @@ public class ChargingSoundsSettings
 
                         if (uri == null) {
                             updateChargingSounds(RINGTONE_SILENT_URI_STRING,
-                                    mRequestCode == REQUEST_CODE_WIRELESS_CHARGING_SOUND);
+                                    typeForRequestCode(mRequestCode));
                             return;
                         }
 
@@ -95,9 +109,19 @@ public class ChargingSoundsSettings
                             return;
                         }
 
-                        updateChargingSounds(uri.toString(),
-                                mRequestCode == REQUEST_CODE_WIRELESS_CHARGING_SOUND);
+                        updateChargingSounds(uri.toString(), typeForRequestCode(mRequestCode));
             });
+
+    private static int typeForRequestCode(int requestCode) {
+        switch (requestCode) {
+            case REQUEST_CODE_WIRELESS_CHARGING_SOUND:
+                return TYPE_WIRELESS;
+            case REQUEST_CODE_CHARGING_COMPLETE_SOUND:
+                return TYPE_COMPLETE;
+            default:
+                return TYPE_WIRED;
+        }
+    }
 
     private boolean isSupportedMimeType(String mimeType) {
         return mimeType.startsWith("audio/") || mimeType.equals("application/ogg");
@@ -116,6 +140,14 @@ public class ChargingSoundsSettings
 
         mWiredChargingSounds = findPreference(KEY_WIRED_CHARGING_SOUNDS);
         mWirelessChargingSounds = findPreference(KEY_WIRELESS_CHARGING_SOUNDS);
+        mChargingCompleteSound = findPreference(KEY_CHARGING_COMPLETE_SOUND);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // The charging limit may have changed in the charging control screen.
+        updateChargingCompleteSummary();
     }
 
     @Override
@@ -134,8 +166,12 @@ public class ChargingSoundsSettings
         mDefaultWirelessChargingSoundUri = audioFileToUri(requireContext(),
                 DEFAULT_WIRELESS_CHARGING_SOUND);
 
-        updateChargingSounds(currentWiredChargingSound, false /* wireless */);
-        updateChargingSounds(currentWirelessChargingSound, true /* wireless */);
+        final String currentChargingCompleteSound = Settings.Global.getString(
+                getContentResolver(), CHARGING_COMPLETE_SOUND);
+
+        updateChargingSounds(currentWiredChargingSound, TYPE_WIRED);
+        updateChargingSounds(currentWirelessChargingSound, TYPE_WIRELESS);
+        updateChargingSounds(currentChargingCompleteSound, TYPE_COMPLETE);
     }
 
     private Uri audioFileToUri(@NonNull Context context, String audioFile) {
@@ -157,10 +193,14 @@ public class ChargingSoundsSettings
                 Integer.toString(id));
     }
 
-    private void updateChargingSounds(String toneUriString, boolean wireless) {
+    private void updateChargingSounds(String toneUriString, int type) {
         final String toneTitle;
 
-        if (wireless) {
+        if (type == TYPE_COMPLETE) {
+            if (toneUriString == null) {
+                toneUriString = Settings.System.DEFAULT_NOTIFICATION_URI.toString();
+            }
+        } else if (type == TYPE_WIRELESS) {
             if ((toneUriString == null || toneUriString.equals(DEFAULT_WIRELESS_CHARGING_SOUND))
                     && mDefaultWirelessChargingSoundUri != null) {
                 toneUriString = mDefaultWirelessChargingSoundUri.toString();
@@ -189,7 +229,12 @@ public class ChargingSoundsSettings
             toneUriString = RINGTONE_SILENT_URI_STRING;
         }
 
-        if (wireless) {
+        if (type == TYPE_COMPLETE) {
+            mChargingCompleteToneTitle = toneTitle;
+            updateChargingCompleteSummary();
+            Settings.Global.putString(getContentResolver(),
+                    CHARGING_COMPLETE_SOUND, toneUriString);
+        } else if (type == TYPE_WIRELESS) {
             mWirelessChargingSounds.setSummary(toneTitle);
             Settings.Global.putString(getContentResolver(),
                     Settings.Global.WIRELESS_CHARGING_STARTED_SOUND, toneUriString);
@@ -210,6 +255,9 @@ public class ChargingSoundsSettings
             launchNotificationSoundPicker(REQUEST_CODE_WIRELESS_CHARGING_SOUND,
                     Settings.Global.getString(getContentResolver(),
                             Settings.Global.WIRELESS_CHARGING_STARTED_SOUND));
+        } else if (preference == mChargingCompleteSound) {
+            launchNotificationSoundPicker(REQUEST_CODE_CHARGING_COMPLETE_SOUND,
+                    Settings.Global.getString(getContentResolver(), CHARGING_COMPLETE_SOUND));
         }
         return super.onPreferenceTreeClick(preference);
     }
@@ -229,6 +277,11 @@ public class ChargingSoundsSettings
                     getString(R.string.wireless_charging_sounds_title));
             intent.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
                     mDefaultWirelessChargingSoundUri);
+        } else if (requestCode == REQUEST_CODE_CHARGING_COMPLETE_SOUND) {
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE,
+                    getString(R.string.charging_complete_sound_title));
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                    Settings.System.DEFAULT_NOTIFICATION_URI);
         }
         if (toneUriString != null && !toneUriString.equals(RINGTONE_SILENT_URI_STRING)) {
             Uri uri = Uri.parse(toneUriString);
@@ -236,6 +289,29 @@ public class ChargingSoundsSettings
         }
         mRequestCode = requestCode;
         mActivityResultLauncher.launch(intent);
+    }
+
+    private void updateChargingCompleteSummary() {
+        if (mChargingCompleteSound == null || mChargingCompleteToneTitle == null) {
+            return;
+        }
+        final Context context = requireContext();
+        final boolean controlEnabled = LineageSettings.System.getInt(getContentResolver(),
+                LineageSettings.System.CHARGING_CONTROL_ENABLED,
+                context.getResources().getBoolean(org.lineageos.platform.internal.R.bool
+                        .config_chargingControlEnabled) ? 1 : 0) != 0;
+        final int mode = LineageSettings.System.getInt(getContentResolver(),
+                LineageSettings.System.CHARGING_CONTROL_MODE,
+                context.getResources().getInteger(org.lineageos.platform.internal.R.integer
+                        .config_defaultChargingControlMode));
+        final int limit = LineageSettings.System.getInt(getContentResolver(),
+                LineageSettings.System.CHARGING_CONTROL_LIMIT,
+                context.getResources().getInteger(org.lineageos.platform.internal.R.integer
+                        .config_defaultChargingControlLimit));
+        final String when = controlEnabled && mode == HealthInterface.MODE_LIMIT && limit < 100
+                ? getString(R.string.charging_complete_sound_when_limit, limit)
+                : getString(R.string.charging_complete_sound_when_full);
+        mChargingCompleteSound.setSummary(mChargingCompleteToneTitle + " · " + when);
     }
 
     public static final Searchable.SearchIndexProvider SEARCH_INDEX_DATA_PROVIDER =

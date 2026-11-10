@@ -600,6 +600,9 @@
     <string name="charging_sounds_notification_category_title">Notification sounds</string>
     <string name="wired_charging_sounds_title">Wired charging</string>
     <string name="wireless_charging_sounds_title">Wireless charging</string>
+    <string name="charging_complete_sound_title">Battery charged</string>
+    <string name="charging_complete_sound_when_limit">at %1$d%% (charging limit) and 100%%</string>
+    <string name="charging_complete_sound_when_full">at 100%%</string>
 
     <!-- Gestures: Touchscreen gestures -->
     <string name="touchscreen_gesture_settings_title">Touchscreen gestures</string>
