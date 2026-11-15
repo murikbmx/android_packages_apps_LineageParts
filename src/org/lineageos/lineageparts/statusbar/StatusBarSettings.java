@@ -30,9 +30,15 @@ import org.lineageos.lineageparts.R;
 import org.lineageos.lineageparts.SettingsPreferenceFragment;
 import org.lineageos.lineageparts.utils.DeviceUtils;
 
+import java.util.Arrays;
+
 public class StatusBarSettings extends SettingsPreferenceFragment {
 
     private static final String BATTERY_RING_SETTINGS = "battery_ring_settings";
+    private static final String KEY_BATTERY_RING = "lineage_battery_ring";
+    private static final String KEY_BATTERY_RING_REPLACES_ICON =
+            "lineage_battery_ring_replace_icon";
+    private static final int STATUS_BAR_BATTERY_STYLE_HIDDEN = 4;
     private static final String CATEGORY_BATTERY = "status_bar_battery_key";
     private static final String CATEGORY_CLOCK = "status_bar_clock_key";
 
@@ -83,11 +89,41 @@ public class StatusBarSettings extends SettingsPreferenceFragment {
         mStatusBarBatteryShowPercent = findPreference(STATUS_BAR_SHOW_BATTERY_PERCENT);
         LineageSystemSettingListPreference statusBarBattery =
                 findPreference(STATUS_BAR_BATTERY_STYLE);
+        if (isBatteryRingSupported()) {
+            // Hidden battery: the ring around the camera always shows the level
+            final int count = statusBarBattery.getEntries().length;
+            final CharSequence[] entries = Arrays.copyOf(statusBarBattery.getEntries(), count + 1);
+            final CharSequence[] values =
+                    Arrays.copyOf(statusBarBattery.getEntryValues(), count + 1);
+            entries[count] = getString(R.string.status_bar_battery_style_hidden_ring);
+            values[count] = String.valueOf(STATUS_BAR_BATTERY_STYLE_HIDDEN);
+            statusBarBattery.setEntries(entries);
+            statusBarBattery.setEntryValues(values);
+        }
+        final int currentStyle = getBatteryIconStyle(statusBarBattery.getIntValue(0));
+        if (isBatteryRingSupported()) {
+            // "Hidden" lives in its own setting, the battery style keeps its last icon: store the
+            // value from the listener only
+            statusBarBattery.setPersistent(false);
+            statusBarBattery.setValue(String.valueOf(currentStyle));
+        }
         statusBarBattery.setOnPreferenceChangeListener((preference, newValue) -> {
-            enableStatusBarBatteryDependents(Integer.parseInt((String) newValue));
+            final int style = Integer.parseInt((String) newValue);
+            if (isBatteryRingSupported()) {
+                final boolean hidden = style == STATUS_BAR_BATTERY_STYLE_HIDDEN;
+                if (hidden) {
+                    Settings.Secure.putInt(getContentResolver(), KEY_BATTERY_RING, 1);
+                } else {
+                    LineageSettings.System.putInt(getContentResolver(),
+                            LineageSettings.System.STATUS_BAR_BATTERY_STYLE, style);
+                }
+                Settings.Secure.putInt(getContentResolver(), KEY_BATTERY_RING_REPLACES_ICON,
+                        hidden ? 1 : 0);
+            }
+            enableStatusBarBatteryDependents(style);
             return true;
         });
-        enableStatusBarBatteryDependents(statusBarBattery.getIntValue(2));
+        enableStatusBarBatteryDependents(currentStyle);
 
         Intent intent = BatteryUtils.getBatteryIntent(getContext());
         if (intent != null) {
@@ -95,8 +131,7 @@ public class StatusBarSettings extends SettingsPreferenceFragment {
         }
         mStatusBarBatteryCategory = getPreferenceScreen().findPreference(CATEGORY_BATTERY);
         // The battery ring around the camera is enabled per device
-        if (!SystemProperties.getBoolean("ro.lineage.battery_ring.supported", false)
-                && mStatusBarBatteryCategory != null) {
+        if (!isBatteryRingSupported() && mStatusBarBatteryCategory != null) {
             final Preference batteryRing = findPreference(BATTERY_RING_SETTINGS);
             if (batteryRing != null) {
                 mStatusBarBatteryCategory.removePreference(batteryRing);
@@ -194,7 +229,21 @@ public class StatusBarSettings extends SettingsPreferenceFragment {
     }
 
     private void enableStatusBarBatteryDependents(int batteryIconStyle) {
-        mStatusBarBatteryShowPercent.setEnabled(batteryIconStyle != STATUS_BAR_BATTERY_STYLE_TEXT);
+        mStatusBarBatteryShowPercent.setEnabled(batteryIconStyle != STATUS_BAR_BATTERY_STYLE_TEXT
+                && batteryIconStyle != STATUS_BAR_BATTERY_STYLE_HIDDEN);
+    }
+
+    /** The battery style shown, "Hidden" when the ring replaces the status bar battery. */
+    private int getBatteryIconStyle(int lineageStyle) {
+        if (isBatteryRingSupported() && Settings.Secure.getInt(getContentResolver(),
+                KEY_BATTERY_RING_REPLACES_ICON, 0) != 0) {
+            return STATUS_BAR_BATTERY_STYLE_HIDDEN;
+        }
+        return lineageStyle;
+    }
+
+    private static boolean isBatteryRingSupported() {
+        return SystemProperties.getBoolean("ro.lineage.battery_ring.supported", false);
     }
 
     private int getNetworkTrafficStatus() {

@@ -26,4 +26,5 @@
         <item>Розовый</item>
         <item>Оранжевый</item>
     </string-array>
+    <string name="status_bar_battery_style_hidden_ring">Скрыть (кольцо у камеры)</string>
 </resources>
