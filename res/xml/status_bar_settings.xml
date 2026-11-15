@@ -93,6 +93,13 @@
             android:defaultValue="0"
             app:useSimpleSummaryProvider="true" />
 
+        <!-- Battery ring around the front camera -->
+        <Preference
+            android:fragment="org.lineageos.lineageparts.statusbar.BatteryRingSettings"
+            android:key="battery_ring_settings"
+            android:title="@string/battery_ring_enable_title"
+            android:summary="@string/battery_ring_settings_summary" />
+
     </PreferenceCategory>
 
     <PreferenceCategory

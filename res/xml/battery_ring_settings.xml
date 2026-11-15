@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="battery_ring_settings"
+    android:title="@string/battery_ring_enable_title">
+
+    <lineageos.preference.SecureSettingMainSwitchPreference
+        android:key="lineage_battery_ring"
+        android:title="@string/battery_ring_main_switch_title"
+        android:defaultValue="true" />
+
+    <Preference
+        android:key="battery_ring_info"
+        android:selectable="false"
+        android:summary="@string/battery_ring_enable_summary" />
+
+    <ListPreference
+        android:key="lineage_battery_ring_color"
+        android:dependency="lineage_battery_ring"
+        android:title="@string/battery_ring_color_title"
+        android:dialogTitle="@string/battery_ring_color_title"
+        android:entries="@array/battery_ring_color_entries"
+        android:entryValues="@array/battery_ring_color_values"
+        android:defaultValue="0"
+        android:persistent="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <lineageos.preference.SecureSettingSwitchPreference
+        android:key="lineage_battery_ring_lockscreen"
+        android:dependency="lineage_battery_ring"
+        android:title="@string/battery_ring_lockscreen_title"
+        android:summary="@string/battery_ring_lockscreen_summary"
+        android:defaultValue="true" />
+    <lineageos.preference.SecureSettingSwitchPreference
+        android:key="lineage_battery_ring_aod"
+        android:dependency="lineage_battery_ring"
+        android:title="@string/battery_ring_aod_title"
+        android:summary="@string/battery_ring_aod_summary"
+        android:defaultValue="true" />
+    <lineageos.preference.SecureSettingSwitchPreference
+        android:key="lineage_battery_ring_screen_on"
+        android:dependency="lineage_battery_ring"
+        android:title="@string/battery_ring_screen_on_title"
+        android:summary="@string/battery_ring_screen_on_summary"
+        android:defaultValue="true" />
+    <lineageos.preference.SecureSettingSwitchPreference
+        android:key="lineage_battery_ring_low"
+        android:dependency="lineage_battery_ring"
+        android:title="@string/battery_ring_low_title"
+        android:summary="@string/battery_ring_low_summary"
+        android:defaultValue="true" />
+
+</PreferenceScreen>

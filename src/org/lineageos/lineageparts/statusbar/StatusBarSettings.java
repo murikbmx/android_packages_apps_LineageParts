@@ -11,10 +11,12 @@ import android.content.Intent;
 import android.content.res.Resources;
 import android.os.BatteryManager;
 import android.os.Bundle;
+import android.os.SystemProperties;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
 
+import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 
 import com.android.settingslib.fuelgauge.BatteryUtils;
@@ -30,6 +32,7 @@ import org.lineageos.lineageparts.utils.DeviceUtils;
 
 public class StatusBarSettings extends SettingsPreferenceFragment {
 
+    private static final String BATTERY_RING_SETTINGS = "battery_ring_settings";
     private static final String CATEGORY_BATTERY = "status_bar_battery_key";
     private static final String CATEGORY_CLOCK = "status_bar_clock_key";
 
@@ -91,6 +94,14 @@ public class StatusBarSettings extends SettingsPreferenceFragment {
             mBatteryPresent = intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true);
         }
         mStatusBarBatteryCategory = getPreferenceScreen().findPreference(CATEGORY_BATTERY);
+        // The battery ring around the camera is enabled per device
+        if (!SystemProperties.getBoolean("ro.lineage.battery_ring.supported", false)
+                && mStatusBarBatteryCategory != null) {
+            final Preference batteryRing = findPreference(BATTERY_RING_SETTINGS);
+            if (batteryRing != null) {
+                mStatusBarBatteryCategory.removePreference(batteryRing);
+            }
+        }
 
         mQsShowAutoBrightness = findPreference(QS_SHOW_AUTO_BRIGHTNESS);
         mQsBrightnessSliderPosition = findPreference(QS_BRIGHTNESS_SLIDER_POSITION);

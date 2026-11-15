@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Battery ring around the front camera -->
+    <string name="battery_ring_enable_title">Battery ring around the camera</string>
+    <string name="battery_ring_enable_summary">Show the battery level as a ring around the front camera when the charger is plugged and when the battery is full</string>
+    <string name="battery_ring_lockscreen_title">Always on the lock screen while charging</string>
+    <string name="battery_ring_lockscreen_summary">Keep the ring shown on the lock screen until the charger is unplugged</string>
+    <string name="battery_ring_aod_title">On the always-on display while charging</string>
+    <string name="battery_ring_aod_summary">Only the ring is lit, still, to save battery</string>
+    <string name="battery_ring_screen_on_title">When the screen turns on</string>
+    <string name="battery_ring_screen_on_summary">Briefly show the ring when the screen turns on while charging</string>
+    <string name="battery_ring_low_title">Low battery</string>
+    <string name="battery_ring_low_summary">Pulse the ring in red at the battery saver level and at 5%</string>
+    <string name="battery_ring_main_switch_title">Use battery ring</string>
+    <string name="battery_ring_settings_summary">Battery level around the front camera while charging</string>
+    <string name="battery_ring_color_title">Color</string>
+    <string-array name="battery_ring_color_entries">
+        <item>Wallpaper colors</item>
+        <item>By battery level</item>
+        <item>White</item>
+        <item>Green</item>
+        <item>Blue</item>
+        <item>Pink</item>
+        <item>Orange</item>
+    </string-array>
+    <string-array name="battery_ring_color_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+    </string-array>
+</resources>

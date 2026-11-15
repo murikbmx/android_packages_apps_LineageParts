@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="battery_ring_enable_title">Кольцо заряда у камеры</string>
+    <string name="battery_ring_enable_summary">Показывать уровень заряда кольцом вокруг фронтальной камеры при подключении зарядки и при полном заряде</string>
+    <string name="battery_ring_lockscreen_title">Всегда на экране блокировки при зарядке</string>
+    <string name="battery_ring_lockscreen_summary">Кольцо горит на экране блокировки, пока зарядка подключена</string>
+    <string name="battery_ring_aod_title">На «Всегда включённом экране» при зарядке</string>
+    <string name="battery_ring_aod_summary">Горит только неподвижное кольцо, чтобы экономить заряд</string>
+    <string name="battery_ring_screen_on_title">При включении экрана</string>
+    <string name="battery_ring_screen_on_summary">Ненадолго показывать кольцо при включении экрана во время зарядки</string>
+    <string name="battery_ring_low_title">Мало заряда</string>
+    <string name="battery_ring_low_summary">Кольцо пульсирует красным на уровне энергосбережения и на 5%</string>
+    <string name="battery_ring_main_switch_title">Использовать кольцо заряда</string>
+    <string name="battery_ring_settings_summary">Уровень заряда вокруг фронтальной камеры при зарядке</string>
+    <string name="battery_ring_color_title">Цвет</string>
+    <string-array name="battery_ring_color_entries">
+        <item>По цветам обоев</item>
+        <item>По уровню заряда</item>
+        <item>Белый</item>
+        <item>Зелёный</item>
+        <item>Голубой</item>
+        <item>Розовый</item>
+        <item>Оранжевый</item>
+    </string-array>
+</resources>
