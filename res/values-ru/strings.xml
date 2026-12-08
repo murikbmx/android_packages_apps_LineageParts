@@ -214,6 +214,9 @@
     <string name="navigation_bar_home_double_tap_title">Двойное нажатие кнопки «Домой»</string>
     <string name="navigation_bar_app_switch_long_press_title">Длительное нажатие кнопки \'Недавние\'</string>
     <string name="navigation_bar_edge_long_swipe_title">Действие по длительному свайпу</string>
+    <string name="quick_tap_action_title">Двойное нажатие по задней крышке</string>
+    <string name="quick_tap_sensitivity_title">Сила нажатия по задней крышке</string>
+    <string name="quick_tap_sensitivity_summary">Влево — лёгкий стук, вправо — сильный</string>
     <string name="power_menu_title">Меню кнопки питания</string>
     <string name="power_menu_items_title">Пункты меню выключения</string>
     <string name="power_menu_screenshot_title">Скриншот</string>

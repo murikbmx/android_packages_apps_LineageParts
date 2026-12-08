@@ -15,6 +15,7 @@ import static org.lineageos.internal.util.DeviceKeysConstants.*;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.om.IOverlayManager;
 import android.content.res.Resources;
 import android.os.Bundle;
@@ -35,6 +36,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.SeekBarPreference;
 import androidx.preference.SwitchPreferenceCompat;
 
 import lineageos.hardware.LineageHardwareManager;
@@ -86,6 +88,12 @@ public class ButtonSettings extends SettingsPreferenceFragment
     private static final String KEY_NAVIGATION_APP_SWITCH_LONG_PRESS =
             "navigation_app_switch_long_press";
     private static final String KEY_EDGE_LONG_SWIPE = "navigation_bar_edge_long_swipe";
+    private static final String KEY_QUICK_TAP_ACTION = "quick_tap_action";
+    private static final String KEY_QUICK_TAP_SENSITIVITY = "quick_tap_sensitivity";
+    // Read by ColumbusService, 0 (light tap) .. 10 (heavy tap).
+    private static final String SETTING_QUICK_TAP_SENSITIVITY = "quick_tap_sensitivity";
+    private static final int QUICK_TAP_SENSITIVITY_DEFAULT = 2;
+    private static final String QUICK_TAP_PACKAGE = "org.protonaosp.columbus";
     private static final String KEY_POWER_END_CALL = "power_end_call";
     private static final String KEY_HOME_ANSWER_CALL = "home_answer_call";
     private static final String KEY_VOLUME_MUSIC_CONTROLS = "volbtn_music_controls";
@@ -132,6 +140,8 @@ public class ButtonSettings extends SettingsPreferenceFragment
     private ListPreference mNavigationHomeDoubleTapAction;
     private ListPreference mNavigationAppSwitchLongPressAction;
     private ListPreference mEdgeLongSwipeAction;
+    private ListPreference mQuickTapAction;
+    private SeekBarPreference mQuickTapSensitivity;
     private SwitchPreferenceCompat mPowerEndCall;
     private SwitchPreferenceCompat mHomeAnswerCall;
     private ListPreference mTorchLongPressPowerTimeout;
@@ -256,6 +266,27 @@ public class ButtonSettings extends SettingsPreferenceFragment
 
         // Edge long swipe gesture
         mEdgeLongSwipeAction = initList(KEY_EDGE_LONG_SWIPE, edgeLongSwipeAction);
+
+        // Quick Tap (double tap on the back of the device)
+        mQuickTapAction = findPreference(KEY_QUICK_TAP_ACTION);
+        mQuickTapSensitivity = findPreference(KEY_QUICK_TAP_SENSITIVITY);
+        if (hasQuickTap(requireContext())) {
+            mQuickTapAction = initList(KEY_QUICK_TAP_ACTION, Action.fromSettings(resolver,
+                    LineageSettings.System.KEY_QUICK_TAP_ACTION, QUICK_TAP_DEFAULT_ACTION));
+            mQuickTapSensitivity.setValue(Settings.Secure.getInt(resolver,
+                    SETTING_QUICK_TAP_SENSITIVITY, QUICK_TAP_SENSITIVITY_DEFAULT));
+            mQuickTapSensitivity.setOnPreferenceChangeListener(this);
+            updateQuickTapSensitivityVisibility(Integer.parseInt(mQuickTapAction.getValue()));
+        } else {
+            if (mQuickTapAction != null) {
+                mQuickTapAction.getParent().removePreference(mQuickTapAction);
+            }
+            if (mQuickTapSensitivity != null) {
+                mQuickTapSensitivity.getParent().removePreference(mQuickTapSensitivity);
+            }
+            mQuickTapAction = null;
+            mQuickTapSensitivity = null;
+        }
 
         // Hardware key disabler
         if (isKeyDisablerSupported(getActivity())) {
@@ -537,6 +568,12 @@ public class ButtonSettings extends SettingsPreferenceFragment
 
         mEdgeLongSwipeAction.setEntries(actionEntries);
         mEdgeLongSwipeAction.setEntryValues(actionValues);
+
+        if (mQuickTapAction != null) {
+            mQuickTapAction.setEntries(actionEntries);
+            mQuickTapAction.setEntryValues(actionValues);
+            mQuickTapAction.setSummary(mQuickTapAction.getEntry());
+        }
     }
 
     @Override
@@ -561,6 +598,21 @@ public class ButtonSettings extends SettingsPreferenceFragment
             final boolean homeButtonAnswersCall =
                 (incallHomeBehavior == LineageSettings.Secure.RING_HOME_BUTTON_BEHAVIOR_ANSWER);
             mHomeAnswerCall.setChecked(homeButtonAnswersCall);
+        }
+    }
+
+    private static boolean hasQuickTap(Context context) {
+        try {
+            context.getPackageManager().getApplicationInfo(QUICK_TAP_PACKAGE, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private void updateQuickTapSensitivityVisibility(int action) {
+        if (mQuickTapSensitivity != null) {
+            mQuickTapSensitivity.setVisible(action != Action.NOTHING.ordinal());
         }
     }
 
@@ -647,6 +699,15 @@ public class ButtonSettings extends SettingsPreferenceFragment
             mLongScreenshotLength.setSummary(mLongScreenshotLength.getEntries()[index]);
             Settings.Secure.putFloat(getContentResolver(), SETTING_SCROLL_MAX_PAGES,
                     Float.parseFloat(value));
+            return true;
+        } else if (preference == mQuickTapAction) {
+            handleListChange(mQuickTapAction, newValue,
+                    LineageSettings.System.KEY_QUICK_TAP_ACTION);
+            updateQuickTapSensitivityVisibility(Integer.parseInt((String) newValue));
+            return true;
+        } else if (preference == mQuickTapSensitivity) {
+            Settings.Secure.putInt(getContentResolver(), SETTING_QUICK_TAP_SENSITIVITY,
+                    (Integer) newValue);
             return true;
         } else if (preference == mEdgeLongSwipeAction) {
             handleListChange(mEdgeLongSwipeAction, newValue,
@@ -972,6 +1033,15 @@ public class ButtonSettings extends SettingsPreferenceFragment
                 } else {
                     result.add(KEY_EDGE_LONG_SWIPE);
                 }
+            }
+
+            if (!hasQuickTap(context)) {
+                result.add(KEY_QUICK_TAP_ACTION);
+                result.add(KEY_QUICK_TAP_SENSITIVITY);
+            } else if (Action.fromSettings(context.getContentResolver(),
+                    LineageSettings.System.KEY_QUICK_TAP_ACTION, QUICK_TAP_DEFAULT_ACTION)
+                    == Action.NOTHING) {
+                result.add(KEY_QUICK_TAP_SENSITIVITY);
             }
             return result;
         }

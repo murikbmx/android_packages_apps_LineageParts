@@ -78,6 +78,23 @@
             android:entryValues="@array/hardware_keys_action_values"
             android:persistent="false" />
 
+        <ListPreference
+            android:key="quick_tap_action"
+            android:dialogTitle="@string/quick_tap_action_title"
+            android:title="@string/quick_tap_action_title"
+            android:entries="@array/hardware_keys_action_entries"
+            android:entryValues="@array/hardware_keys_action_values"
+            android:persistent="false" />
+
+        <SeekBarPreference
+            android:key="quick_tap_sensitivity"
+            android:title="@string/quick_tap_sensitivity_title"
+            android:summary="@string/quick_tap_sensitivity_summary"
+            android:min="0"
+            android:max="10"
+            android:defaultValue="2"
+            android:persistent="false" />
+
     </PreferenceCategory>
 
     <PreferenceCategory
